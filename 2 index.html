@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Зайчик для тебя</title>
+<meta name="claude:search" content="Анимированный зайчик с цветочком из слова «люблю» и тихой мелодией. Открывается по нажатию, внизу окошко с кодом.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:ui-monospace,Menlo,monospace}
+body{display:flex;flex-direction:column}
+h1{font:300 26px/1 system-ui,sans-serif;letter-spacing:.06em;color:#f6e6ec;text-align:center;margin:28px 0 0}
+canvas{flex:1;width:100%;min-height:0}
+pre{margin:0 10px 10px;padding:12px 14px;background:#0d0d12;border:1px solid #24242e;border-radius:18px;font-size:11px;line-height:1.7;color:#cfd2dc;height:9em;overflow:hidden}
+button{position:fixed;inset:0;border:0;background:#000;color:#ff7aa2;font:300 22px system-ui,sans-serif}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<h1>кролик для айшули &gt;&lt;</h1>
+<canvas id="c" role="img" aria-label="Зайчик с цветочком из слова «люблю»"></canvas>
+<pre id="code" aria-hidden="true"></pre>
+<button id="go">нажми, чтобы открыть</button>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();}
+const c=document.getElementById('c'),x=c.getContext('2d'),glow=document.createElement('canvas'),g=glow.getContext('2d');
+const WORD='люблю*',calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CW=6,CH=8;
+let w,h,cols,rows,t0=0,taps=[];
+c.addEventListener('pointerdown',e=>{taps.push({t:performance.now(),x:e.offsetX,y:e.offsetY});if(taps.length>5)taps.shift();if(performance.now()-t0>4500){
+      // цветок уходит в сторону, противоположную нажатию
+      const k=Math.min(cols/100,rows*CH/CW/155);
+      const X=(e.offsetX/CW-cols/2)/k+50, Y=(e.offsetY-rows*CH/2)/(k*CW)+67;
+      if(performance.now()-eatAt<8500||performance.now()-petAt<6000) return;
+      if(X>36&&X<68&&Y<38){
+        // погладили между ушками: роза падает, глазки закрываются
+        petAt=performance.now();target=[20,33,1.45,0,-.3,.25,0,0];
+        clearTimeout(back);back=setTimeout(()=>target=[0,0,0,0,0,0,0,0],4800);
+        return;
+      }
+      if(X>76&&Y>108){
+        // кладёт цветок и грызёт морковку
+        eatAt=performance.now();target=[-28,33,-1.5,0,0,0,0,0];
+        clearTimeout(back);back=setTimeout(()=>target=[0,0,0,0,0,0,0,0],6600);
+        return;
+      }
+      let dx=e.offsetX-w/2, dy=e.offsetY-(h/2+29*k*CW);
+      const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
+      target=[-dx*24,-dy*24,-dx*.8,-dx*.12,-dx*.2,-dx*.2,dy>.7?1:0,0];
+      clearTimeout(back);back=setTimeout(()=>target=[0,0,0,0,0,0,0,0],1500);
+    }});
+function size(){
+  const d=Math.min(devicePixelRatio||1,3);
+  w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);
+  cols=Math.floor(w/CW);rows=Math.floor(h/CH);
+  glow.width=Math.ceil(w/6);glow.height=Math.ceil(h/6);
+}
+const art=document.createElement('canvas'),a=art.getContext('2d',{willReadFrequently:true});
+// позы: цветок x, y, наклон, наклон тела, левое ухо, правое ухо, глаза, подскок
+const POSES=[
+  [0,0,0,0,0,0,0,0],
+  [-15,-3,-.55,-.09,-.2,.1,0,0],
+  [15,-3,.55,.09,.15,-.2,0,0],
+  [0,-21,0,0,-.1,-.3,1,-5],
+  [20,7,1.15,-.07,0,.45,0,0],
+  [-20,7,-1.15,.07,-.45,0,0,0],
+  [9,-12,-.3,.13,.25,.3,1,0],
+  [-9,-12,.3,-.13,-.3,-.35,1,-8],
+  [0,9,0,0,-.4,.4,0,0]
+];
+let target=[0,0,0,0,0,0,0,0], back, eatAt=-1e9, petAt=-1e9;
+const P=[...target];
+function bunny(t){
+  P.forEach((v,i)=>P[i]=v+(target[i]-v)*(calm?1:performance.now()-eatAt<8500||performance.now()-petAt<6000?.05:.12));
+  art.width=cols;art.height=rows;
+  const k=Math.min(cols/100,rows*CH/CW/155);
+  a.setTransform(k,0,0,k*CW/CH,cols/2-50*k,rows/2-67*k*CW/CH);
+  const oval=(X,Y,rx,ry,fill,rot=0,line='#fff')=>{a.beginPath();a.ellipse(X,Y,rx,ry,rot,0,7);a.fillStyle=fill;a.fill();a.lineWidth=2;a.strokeStyle=line;a.stroke();};
+  oval(50,128,36,8,'#3a1c22',0,'#c08860');
+  // выглянул → осмотрелся → присел → прыжок → приземление
+  const seg=(from,to)=>Math.max(0,Math.min(1,(t-from)/(to-from))), sm=v=>v*v*(3-2*v);
+  let dy=150, sx=1, sy=1;
+  if(t<2.4) dy=150-48*sm(seg(.7,1.7));
+  else if(t<2.9) dy=102+22*sm(seg(2.4,2.9));
+  else if(t<3.8){const u=seg(2.9,3.8);dy=124-142*(1-(1-u)**3);sx=1-.14*(1-u);sy=1+.2*(1-u);}
+  else if(t<4.5){const u=seg(3.8,4.5);dy=-18*(1-u*u);sy=1+.08*u;sx=1-.05*u;}
+  else{const u=t-4.5,b=Math.exp(-u*4)*Math.cos(u*13);dy=0;sy=1-.18*b;sx=1+.14*b;}
+  if(calm){dy=0;sx=sy=1;}
+  const inHole=!calm&&t<3.2;
+  a.save();
+  if(inHole){a.beginPath();a.rect(-60,-300,220,428);a.clip();}
+  const pe=(performance.now()-petAt)/1000;
+  const petK=pe<6?Math.min(1,pe/.8)*Math.max(0,Math.min(1,(5.6-pe)/.8)):0;
+  if(petK){const wave=Math.sin(pe*4.2);sy*=1-.035*petK*(1+wave);sx*=1+.02*petK*(1+wave);}
+  a.translate(50,129+dy+P[7]);a.rotate(P[3]);a.scale(sx,sy);a.translate(-50,-129);
+  const tw=calm?0:Math.pow(Math.max(0,Math.sin(t*1.3)),12)*.25;
+  oval(36,22,9,24,'#c9a9c4',-.12+P[4]);oval(36,23,3.5,16,'#ff6f9c',-.12+P[4],'#ff6f9c');
+  oval(70,27,9,22,'#c9a9c4',.65+tw+P[5]);oval(70,27,3.5,14,'#ff6f9c',.65+tw+P[5],'#ff6f9c');
+  oval(50,99,30,27,'#b795b2');
+  oval(50,59,31,25,'#c9a9c4');
+  const blink=!calm&&t%4>3.82;
+  for(const X of[38,62]){
+    if(petK>.25){a.beginPath();a.moveTo(X-5,58);a.quadraticCurveTo(X,50,X+5,58);a.lineWidth=2.8;a.strokeStyle='#2a1020';a.stroke();}
+    else oval(X,56,4,blink||P[6]>.5||petK>0?1.2:5.5,'#2a1020',0,'#2a1020');
+  }
+  if(petK){
+    oval(28,67,6+2*petK,3.5+petK,'#ff5c8d',0,'#ff5c8d');oval(72,67,6+2*petK,3.5+petK,'#ff5c8d',0,'#ff5c8d');
+    a.beginPath();a.moveTo(44,70);a.quadraticCurveTo(50,70+8*petK,56,70);a.lineWidth=2.5;a.strokeStyle='#4a1530';a.stroke();
+  }
+  oval(28,67,6,3.5,'#ff5c8d',0,'#ff5c8d');oval(72,67,6,3.5,'#ff5c8d',0,'#ff5c8d');
+  oval(50,65,3,2,'#ff2f6d',0,'#ff2f6d');
+  a.save();a.translate(50+P[0],96+P[1]);a.rotate(P[2]);a.translate(-50,-96);
+  a.fillStyle='#6fdc8c';a.fillRect(48,88,4,35);
+  oval(40,108,9,4,'#4fbf72',.6,'#6fdc8c');
+  a.beginPath();a.moveTo(36,73);a.lineTo(43,79);a.lineTo(50,72);a.lineTo(57,79);a.lineTo(64,73);a.bezierCurveTo(68,97,32,97,36,73);a.fillStyle='#ff2f6d';a.fill();a.strokeStyle='#ffd1df';a.stroke();
+  const eating=performance.now()-eatAt<8500;
+  if(!eating&&pe>=6){oval(38,96,8,6,'#e3c6dd');oval(62,96,8,6,'#e3c6dd');}
+  a.restore();
+  if(pe<6){
+    oval(38,96,8,6,'#e3c6dd');oval(62,96,8,6,'#e3c6dd');
+    // ласковая «ладошка»-свет и сердечки над головой
+    if(petK){
+      const hx=52+Math.sin(pe*2.1)*11, hy=28+Math.abs(Math.cos(pe*2.1))*4;
+      a.globalAlpha=petK;oval(hx,hy,11,5,'#ffe3b0',0,'#fff1d6');
+      for(let n=0;n<4;n++) oval(hx-8+n*5.4,hy+5,2.4,4,'#ffe3b0',0,'#fff1d6');
+      for(let n=0;n<3;n++){
+        const f=(pe*.45+n/3)%1;a.globalAlpha=petK*(1-f);
+        const X=14+n*36, Y=42-f*34;
+        a.beginPath();a.moveTo(X,Y+5);a.bezierCurveTo(X-10,Y-2,X-3,Y-8,X,Y-2);a.bezierCurveTo(X+3,Y-8,X+10,Y-2,X,Y+5);a.fillStyle='#ff5c8d';a.fill();
+      }
+      a.globalAlpha=1;
+    }
+  }
+  if(eating){
+    // e: кладёт розу → достаёт морковку → грызёт → убирает → берёт розу
+    const e=(performance.now()-eatAt)/1000, ramp=(from,len)=>{const v=Math.max(0,Math.min(1,(e-from)/len));return v*v*(3-2*v);};
+    const g_=ramp(1,1.2)*(1-ramp(6,1.1)), u=Math.max(0,Math.min(1,(e-2.3)/3.6));
+    const chew=e>2.3&&e<5.9?Math.sin(e*14):0, ox=(1-g_)*22, oy=(1-g_)*44;
+    if(chew) oval(50,70+chew,4,2+Math.abs(chew)*2,'#4a1530',0,'#4a1530');
+    const bite=Math.floor(u*7)/7*.65, X=50+22*bite+ox, Y=73+32*bite+oy;
+    if(g_>.01){
+      a.globalAlpha=Math.min(1,g_*2.5);
+      a.beginPath();a.moveTo(X-6*(.4+bite),Y+3);a.lineTo(X+5,Y-4*(.4+bite));a.lineTo(76+ox,108+oy);a.closePath();
+      a.fillStyle='#ff8c1a';a.fill();a.lineWidth=2;a.strokeStyle='#ffc27a';a.stroke();
+      oval(79+ox,113+oy,3,8,'#4fbf72',-.5,'#6fdc8c');oval(83+ox,109+oy,3,8,'#4fbf72',-1.1,'#6fdc8c');
+      a.globalAlpha=1;
+    }
+    // лапки плавно переходят от розы к морковке и обратно
+    const reach=ramp(.6,.8)*(1-ramp(6.8,.9));
+    oval(38+(14+ox)*reach,96+(-4+oy*.7+chew)*reach,8,6,'#e3c6dd');
+    oval(62+(8+ox)*reach,96+(-1+oy*.7+chew)*reach,8,6,'#e3c6dd');
+    if(chew) for(let n=0;n<6;n++){const f=(u*9+n*.17)%1;oval(50+(n-2.5)*5*f,74+f*30,1.6,1.6,'#ff8c1a',0,'#ff8c1a');}
+  }
+  oval(31,123,13,6,'#e3c6dd');oval(69,123,13,6,'#e3c6dd');
+  a.restore();
+  // передний край норки и комья земли
+  if(inHole){a.beginPath();a.ellipse(50,128,36,8,0,0,Math.PI);a.lineWidth=6;a.strokeStyle='#c08860';a.stroke();}
+  for(const [start,power] of [[2.9,1],[4.5,.55]]){
+    const u=t-start;
+    if(calm||u<0||u>1) continue;
+    for(let n=0;n<22;n++){
+      const side=n%2?1:-1, X=50+side*(18+u*(12+n*2.2)*power), Y=128-u*(70+n*13%50)*power+95*u*u*power;
+      oval(X,Y,2.6,2.6,'#c08860',0,'#e0ac80');
+    }
+  }
+  a.lineWidth=2.5;
+  for(let X=-30,i=0;X<=130;X+=4,i++){
+    const sway=calm?0:Math.sin(t*1.5+i)*1.5;
+    a.strokeStyle=i%2?'#4fbf72':'#2f8f55';
+    a.beginPath();a.moveTo(X,142);a.lineTo(X+sway,130-(i*7%9));a.stroke();
+  }
+  [[-4,122,'#ffd166'],[9,131,'#ffffff'],[91,130,'#c8a2ff'],[105,121,'#ff8fb1']].forEach(([X,Y,col],i)=>{
+    const g_=calm?1:Math.max(0,Math.min(1,(t-4.6-i*.35)/.9));
+    if(!g_) return;
+    for(let n=0;n<5;n++) oval(X+Math.cos(n*1.257)*4.5*g_,Y+Math.sin(n*1.257)*4.5*g_,3.5*g_,3.5*g_,col,0,col);
+    oval(X,Y,2.5*g_,2.5*g_,'#ff9f1c',0,'#ff9f1c');
+  });
+  return a.getImageData(0,0,cols,rows).data;
+}
+function frame(now){
+  const t=(now-t0)/1000, p=bunny(t);
+  x.globalCompositeOperation='source-over';
+  x.clearRect(0,0,w,h);
+  x.font='700 9px ui-monospace,Menlo,monospace';x.textBaseline='top';x.textAlign='left';
+  for(let gy=0;gy<rows;gy++) for(let gx=0;gx<cols;gx++){
+    const k=(gy*cols+gx)*4;
+    if(p[k+3]<120) continue;
+    const q=calm?1:Math.max(0,Math.min(1,t/.8));
+    if(!q) continue;
+    let px=gx*CW, py=gy*CH, hit=0;
+    for(const tap of taps){
+      const age=(now-tap.t)/1000, dx=px-tap.x, dy=py-tap.y, dist=Math.hypot(dx,dy)||1, off=dist-age*170;
+      if(age<0||Math.abs(off)>28) continue;
+      const amp=Math.cos(off/28*1.571)*Math.exp(-age*.9);
+      px+=dx/dist*amp*3;py+=dy/dist*amp*3;hit=Math.max(hit,amp);
+    }
+    const ch=WORD[(gx+gy*3)%WORD.length];
+    x.globalAlpha=q;x.fillStyle=`rgb(${p[k]},${p[k+1]},${p[k+2]})`;x.fillText(ch,px,py);
+    if(hit){x.globalAlpha=hit*.3;x.fillStyle='#fff';x.fillText(ch,px,py);}
+  }
+  x.font='16px system-ui';x.fillStyle='#ff8fb1';
+  if(!calm&&t>7) for(let i=0;i<10;i++){
+    const u=((t-7)*.08+i*.1)%1;
+    x.globalAlpha=Math.sin(u*3.14)*.8;
+    x.fillText('♥',(i*.37%1)*w+Math.sin(t+i)*8,h*(1-u));
+  }
+  x.globalAlpha=1;
+  g.clearRect(0,0,glow.width,glow.height);g.drawImage(c,0,0,glow.width,glow.height);
+  x.globalCompositeOperation='lighter';x.globalAlpha=.15;x.drawImage(glow,0,0,w,h);x.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+// своя мелодия: мягкие арпеджио
+function music(){
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(!A) return;
+  if(navigator.audioSession) navigator.audioSession.type='playback';
+  const ac=new A();ac.resume();
+  const chords=[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64]];
+  let next=ac.currentTime+.1,n=0;
+  const note=(m,at,len,vol)=>{
+    const o=ac.createOscillator(),a=ac.createGain();
+    o.type='triangle';o.frequency.value=440*2**((m-69)/12);
+    a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(vol,at+.04);
+    a.gain.exponentialRampToValueAtTime(.001,at+len);
+    o.connect(a).connect(ac.destination);o.start(at);o.stop(at+len);
+  };
+  setInterval(()=>{
+    while(next<ac.currentTime+1){
+      const ch=chords[(n/8|0)%4], step=n%8;
+      if(!step) note(ch[0],next,3.4,.12);
+      note(ch[[1,2,3,4,3,2,3,2][step]]+12,next,1.6,.07);
+      next+=.42;n++;
+    }
+  },200);
+}
+const SRC=`# bunny.py
+for x, y, color in bunny.pixels():
+    ch = WORD[(x + y * 3) % len(WORD)]
+    screen.put(x, y, ch, color)
+screen.glow()`;
+const pre=document.getElementById('code');
+document.getElementById('go').onclick=e=>{
+  e.target.remove();size();t0=performance.now();requestAnimationFrame(frame);
+  try{music()}catch(err){}
+  let i=0;const type=setInterval(()=>{
+    pre.textContent=SRC.slice(0,++i);pre.scrollTop=pre.scrollHeight;
+    if(i>=SRC.length) clearInterval(type);
+  },45);
+};
+addEventListener('resize',()=>{if(t0) size()});
+</script>
+</body>
+</html>
